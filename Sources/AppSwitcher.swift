@@ -51,7 +51,18 @@ final class AppSwitcher {
         apps.removeAll()
     }
 
-    func show() {
+    func show(width: Int) {
+        let cursor = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(cursor) }) ?? NSScreen.main else { return }
+        let frame = screen.visibleFrame
+        let slotWidth = AppPickerView.iconSize + 2 * AppPickerView.iconPadding + AppPickerView.spacing
+        let panelInsets = 2 * AppPickerView.panelPadding - AppPickerView.spacing
+        let fittingSlots = Int((frame.width - 32 - panelInsets) / slotWidth)
+        let slots = max(1, min(width, fittingSlots))
+        let panelWidth = CGFloat(slots) * slotWidth + panelInsets
+        let start = max(0, min(selected - slots / 2, apps.count - slots))
+        let end = min(start + slots, apps.count)
+
         let panel: NSPanel
         if let existing = self.panel {
             panel = existing
@@ -66,29 +77,30 @@ final class AppSwitcher {
             panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
             self.panel = panel
         }
-        let start = max(0, min(selected - 3, apps.count - 7))
-        let end = min(start + 7, apps.count)
-        let content = AppPickerView(apps: Array(apps[start..<end]), selectedPID: apps[selected].processIdentifier)
+        let content = AppPickerView(apps: Array(apps[start..<end]), selectedPID: apps[selected].processIdentifier,
+                                    panelWidth: panelWidth)
         let view = NSHostingView(rootView: content)
         let size = view.fittingSize
         panel.contentView = view
-        let cursor = NSEvent.mouseLocation
-        if let screen = NSScreen.screens.first(where: { $0.frame.contains(cursor) }) ?? NSScreen.main {
-            panel.setFrame(NSRect(x: screen.visibleFrame.midX - size.width / 2,
-                                  y: screen.visibleFrame.midY - size.height / 2,
-                                  width: size.width, height: size.height), display: true)
-        }
+        panel.setFrame(NSRect(x: frame.midX - size.width / 2, y: frame.midY - size.height / 2,
+                              width: size.width, height: size.height), display: true)
         panel.orderFrontRegardless()
     }
 }
 
 private struct AppPickerView: View {
+    static let iconSize: CGFloat = 48
+    static let iconPadding: CGFloat = 9
+    static let spacing: CGFloat = 10
+    static let panelPadding: CGFloat = 18
+
     let apps: [NSRunningApplication]
     let selectedPID: pid_t
+    let panelWidth: CGFloat
 
     var body: some View {
         VStack(spacing: 13) {
-            HStack(spacing: 10) {
+            HStack(spacing: Self.spacing) {
                 ForEach(apps, id: \.processIdentifier) { app in
                     let selected = app.processIdentifier == selectedPID
                     Group {
@@ -98,8 +110,8 @@ private struct AppPickerView: View {
                             Image(systemName: "app").font(.system(size: 35))
                         }
                     }
-                    .frame(width: 48, height: 48)
-                    .padding(9)
+                    .frame(width: Self.iconSize, height: Self.iconSize)
+                    .padding(Self.iconPadding)
                     .background(selected ? Color.accentColor.opacity(0.28) : .clear, in: RoundedRectangle(cornerRadius: 13))
                     .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(
                         selected ? Color.accentColor : .clear, lineWidth: 1.5))
@@ -109,8 +121,10 @@ private struct AppPickerView: View {
             }
             Text(apps.first { $0.processIdentifier == selectedPID }?.localizedName ?? "应用")
                 .font(.callout.weight(.semibold))
+                .lineLimit(1)
         }
-        .padding(18)
+        .padding(Self.panelPadding)
+        .frame(width: panelWidth)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
         .fixedSize()
     }

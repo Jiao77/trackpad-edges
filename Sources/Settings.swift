@@ -37,6 +37,12 @@ struct SlideBinding: Codable, Equatable {
     var haptics: HapticStyle = .layered
     var distance: Double
     var fineAdjust = false
+    var appSwitcherWidth: Int?
+
+    var switcherWidth: Int {
+        get { appSwitcherWidth ?? 9 }
+        set { appSwitcherWidth = newValue }
+    }
 }
 
 enum PressTarget: String, Codable, CaseIterable, Identifiable {
@@ -219,6 +225,10 @@ final class SettingsStore: ObservableObject {
                 error = "每步滑动距离超出范围。请恢复默认配置。"
                 return
             }
+            guard stored.slides.values.allSatisfy({ $0.switcherWidth > 0 }) else {
+                error = "切换栏宽度必须大于 0。请恢复默认配置。"
+                return
+            }
             settings = stored
         } catch {
             self.error = "手势配置读取失败。请恢复默认配置。"
@@ -303,8 +313,10 @@ struct SettingsView: View {
 private struct SlideSettings: View {
     @Binding var binding: SlideBinding
     let edge: Edge
+    private var switcherWidthInput = SwiftUI.State(initialValue: "")
 
     var body: some View {
+        let enteredWidth = Int(switcherWidthInput.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines))
         Section(edge.title) {
             Picker("动作", selection: $binding.effect) {
                 ForEach(SlideEffect.allCases) { Text($0.title).tag($0) }
@@ -323,6 +335,23 @@ private struct SlideSettings: View {
                 }
                 if binding.effect == .brightness || binding.effect == .volume {
                     Toggle("使用 macOS 细调档位", isOn: $binding.fineAdjust)
+                }
+                if binding.effect == .switchApps {
+                    LabeledContent("切换栏宽度") {
+                        TextField("图标位数量", text: switcherWidthInput.projectedValue)
+                            .labelsHidden()
+                            .frame(width: 88)
+                        Text("个图标位")
+                    }
+                    .onAppear { switcherWidthInput.wrappedValue = String(binding.switcherWidth) }
+                    .onChange(of: enteredWidth) { _, width in
+                        guard let width, width > 0, width != binding.switcherWidth else { return }
+                        binding.switcherWidth = width
+                    }
+                    if (enteredWidth ?? 0) <= 0 {
+                        Text("请输入大于 0 的整数。")
+                            .foregroundStyle(.red)
+                    }
                 }
                 if binding.effect == .seek {
                     Text("在 Nook、Ardia、Safari 或 Chrome 中，滑动会向当前页面发送左右方向键。")

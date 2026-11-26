@@ -94,6 +94,9 @@ func testGestures() {
     }
     let saved = SettingsStore(defaults: defaults).settings
     precondition(saved.slide(.top).haptics == .strong && saved.press(.four, .hold) == binding)
+    precondition(saved.slide(.top).switcherWidth == 9)
+    store.update { $0.slides[.top]?.switcherWidth = 25 }
+    precondition(SettingsStore(defaults: defaults).settings.slide(.top).switcherWidth == 25)
     precondition(binding.applies(to: "com.gstudios.nook") && !binding.applies(to: "com.apple.Safari"))
     precondition(shortcut.display == "⌥A")
     print("Slide, tap, hold, double tap, haptic cadence and settings checks passed")

@@ -260,7 +260,7 @@ final class TrackpadApp: NSObject, NSApplicationDelegate {
         case .seek:
             for _ in 0..<abs(steps) { sendKey(steps > 0 ? 124 : 123) }
         case .switchApps:
-            switcher.show()
+            switcher.show(width: binding.switcherWidth)
         case .off:
             break
         }
