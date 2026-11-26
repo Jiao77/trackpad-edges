@@ -4,6 +4,8 @@
 
 Trackpad Edges 是一款 macOS 菜单栏工具。你可以沿触控板边缘滑动来调整亮度和音量、选择应用或预览视频进度，也可以为多指和角落手势绑定快捷键。
 
+![Trackpad Edges 手势演示：调节亮度和音量、切换应用、双向预览视频](docs/trackpad-edges-demo.gif)
+
 ## 默认手势
 
 | 手势 | 动作 |

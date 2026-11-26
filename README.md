@@ -4,6 +4,8 @@
 
 Trackpad Edges is a macOS menu bar app for Apple trackpads. Slide along an edge to adjust brightness or volume, select a running app, or preview a video's timeline. Bind finger and corner gestures to shortcuts or system actions.
 
+![Trackpad Edges demo showing edge gestures for brightness, volume, app switching, and video preview](docs/trackpad-edges-demo.gif)
+
 ## Controls
 
 | Gesture | Default action |
