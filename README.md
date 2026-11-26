@@ -23,7 +23,7 @@ On the menu bar, select the hand icon and **设置…** (Settings). Use **滑动
 
 Use an Apple silicon Mac with macOS 14 or later and a built-in Apple trackpad or Magic Trackpad. Edge brightness and volume depend on the display and audio controls exposed by macOS. Haptic feedback requires a trackpad that can produce it.
 
-Download and extract the macOS app ZIP from the release, move **Trackpad Edges.app** to Applications, and open it. The release build is ad-hoc signed and unnotarized. You can also build a local copy from source. Grant the app **Accessibility** in System Settings so it can send shortcuts and control the pointer. To temporarily disable it, turn off **启用手势** (Enable gestures) in its menu.
+Open the DMG from the release and drag **Trackpad Edges.app** to Applications. If you download the macOS app ZIP, extract it first and move the app to Applications. The release build is ad-hoc signed and unnotarized. You can also build a local copy from source. Grant the app **Accessibility** in System Settings so it can send shortcuts and control the pointer. To temporarily disable it, turn off **启用手势** (Enable gestures) in its menu.
 
 ### Video preview
 
@@ -46,7 +46,7 @@ sh test-browser.sh
 sh package.sh
 ```
 
-The browser test requires Node.js, npm, and FFmpeg with libvpx. It uses a separate Chromium session and a generated video. The packaging command creates both ZIP files and `SHA256SUMS` in `build/dist/`.
+The browser test requires Node.js, npm, and FFmpeg with libvpx. It uses a separate Chromium session and a generated video. The packaging command creates the DMG, both ZIP files, and `SHA256SUMS` in `build/dist/`.
 
 Touch input and strong haptics use macOS's private MultitouchSupport framework. Changes to that framework can affect compatibility.
 

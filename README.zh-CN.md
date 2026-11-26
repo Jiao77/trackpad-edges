@@ -23,7 +23,7 @@ Trackpad Edges 是一款 macOS 菜单栏工具。你可以沿触控板边缘滑�
 
 需要 Apple 芯片 Mac、macOS 14 或更新版本，以及内建触控板或 Magic Trackpad。显示器和音频输出设备需要支持 macOS 的亮度或音量调节。震动需要触控板硬件支持。
 
-从发行页下载并解压 macOS 应用，把 **Trackpad Edges.app** 放到“应用程序”目录。发行版采用临时签名，未经 Apple 公证。你也可以在本机从源码构建。
+从发行页下载并打开 DMG，把 **Trackpad Edges.app** 拖到“应用程序”。如果下载的是 macOS 应用 ZIP，先解压，再把应用移到“应用程序”。发行版采用临时签名，未经 Apple 公证。你也可以在本机从源码构建。
 
 在“系统设置 → 隐私与安全性 → 辅助功能”中允许 Trackpad Edges。应用用这项权限发送快捷键和控制指针。要暂停应用，可在菜单栏取消勾选“启用手势”。
 
@@ -43,7 +43,7 @@ sh build.sh
 
 构建过程会运行 Swift 手势自测，应用输出到 `build/Trackpad Edges.app`。如果要让本机多次构建使用同一个签名，可把 `CODE_SIGN_IDENTITY` 设为自己的签名身份。
 
-安装 Node.js、npm 和带 libvpx 的 FFmpeg 后，可用 `sh test-browser.sh` 在独立的 Chromium 会话里验证视频预览。运行 `sh package.sh` 可生成应用 ZIP、扩展 ZIP 和校验文件，输出位于 `build/dist/`。
+安装 Node.js、npm 和带 libvpx 的 FFmpeg 后，可用 `sh test-browser.sh` 在独立的 Chromium 会话里验证视频预览。运行 `sh package.sh` 可生成 DMG、应用 ZIP、扩展 ZIP 和校验文件，输出位于 `build/dist/`。
 
 应用用 macOS 的私有 MultitouchSupport 框架接收触点和发送强触觉反馈。系统更新后，这些接口的行为可能变化。
 
