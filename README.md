@@ -48,6 +48,10 @@ The browser test requires Node.js, npm, and FFmpeg with libvpx. It uses a separa
 
 Touch input and strong haptics use macOS's private MultitouchSupport framework. Changes to that framework can affect compatibility.
 
+## Community
+
+[LINUX DO](https://linux.do/)
+
 ## License
 
 [MIT](LICENSE)

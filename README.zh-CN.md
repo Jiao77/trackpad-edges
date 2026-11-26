@@ -45,6 +45,10 @@ sh build.sh
 
 应用用 macOS 的私有 MultitouchSupport 框架接收触点和发送强触觉反馈。系统更新后，这些接口的行为可能变化。
 
+## 社区友链
+
+[LINUX DO](https://linux.do/)
+
 ## 许可证
 
 [MIT](LICENSE)
