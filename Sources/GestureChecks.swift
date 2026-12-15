@@ -17,14 +17,47 @@ func testGestures() {
 
     precondition(frame(finger(0.25, 0.04), 1) == nil)
     precondition(gesture.hasSlide && !gesture.isSliding)
-    precondition(frame(finger(0.32, 0.045), 1.1) == .move(settings.slide(.bottom), 4))
+    precondition(frame(finger(0.32, 0.045), 1.4) == .move(settings.slide(.bottom), 3))
     precondition(gesture.isSliding)
-    precondition(frame(finger(0.26, 0.05), 1.2) == .move(settings.slide(.bottom), -3))
-    precondition(frame([], 1.3) == .endSlide(.preview, commit: true))
+    precondition(frame(finger(0.26, 0.05), 1.8) == .move(settings.slide(.bottom), -2))
+    precondition(frame([], 1.9) == .endSlide(.preview, commit: true))
     precondition(!gesture.hasSlide && !gesture.isSliding)
     precondition(frame(finger(0.25, 0.04), 2, allowSlide: false) == nil)
     precondition(frame(finger(0.60, 0.04), 2.1, allowSlide: false) == nil)
     precondition(frame([], 2.2) == nil)
+
+    func previewSweep(direction: Int, sampleInterval: Double) -> Int {
+        var gesture = Gesture()
+        let binding = settings.slide(.bottom)
+        precondition(gesture.update(finger(0.5, 0.04), at: 0, openingSlide: (.bottom, binding)) == nil)
+        let stride = Double(direction) * 0.01
+        var steps = 0
+        for sample in 1...20 {
+            let x = 0.5 + Double(sample) * stride
+            if case .move(_, let count) = gesture.update(finger(x, 0.04), at: Double(sample) * sampleInterval) {
+                steps += count
+            }
+        }
+
+        var correction = 0
+        for sample in 1...10 {
+            let x = 0.5 + Double(20 - sample) * stride
+            let time = 20 * sampleInterval + Double(sample) * 0.05
+            if case .move(_, let count) = gesture.update(finger(x, 0.04), at: time) {
+                correction += count
+            }
+        }
+        precondition((3...4).contains(-correction * direction))
+        precondition(gesture.update(finger(0.5 + 10 * stride, 0.04), at: 2) == nil)
+        precondition(gesture.update([], at: 2.1) == .endSlide(.preview, commit: true))
+        return steps
+    }
+
+    let slowPreview = previewSweep(direction: 1, sampleInterval: 0.05)
+    let fastPreview = previewSweep(direction: 1, sampleInterval: 0.004)
+    precondition(slowPreview == 9 && fastPreview > 3 * slowPreview && fastPreview <= 94)
+    precondition(previewSweep(direction: -1, sampleInterval: 0.004) == -fastPreview)
+
     precondition(frame(finger(0.02, 0.44), 3) == nil)
     precondition(frame(finger(0.03, 0.56), 3.1) == .move(settings.slide(.left), 2))
     precondition(frame(finger(0.22, 0.57), 3.15) == .endSlide(.brightness, commit: false))
@@ -94,6 +127,13 @@ func testGestures() {
     }
     let saved = SettingsStore(defaults: defaults).settings
     precondition(saved.slide(.top).haptics == .strong && saved.press(.four, .hold) == binding)
+    let defaultCurve = saved.slide(.bottom).previewCurve
+    precondition(defaultCurve.multiplier(at: 0) == 0.8 && defaultCurve.multiplier(at: 3) == 8)
+    let customCurve = VideoPreviewCurve(slowMultiplier: 1, fastMultiplier: 10, sensitivity: 1.5)
+    store.update { $0.slides[.bottom]?.previewCurve = customCurve }
+    let restoredCurve = SettingsStore(defaults: defaults).settings.slide(.bottom).previewCurve
+    precondition(restoredCurve == customCurve && restoredCurve.multiplier(at: 3) == 10)
+    precondition(restoredCurve.multiplier(at: 0.8) > defaultCurve.multiplier(at: 0.8))
     precondition(saved.slide(.top).switcherWidth == 9)
     store.update { $0.slides[.top]?.switcherWidth = 25 }
     precondition(SettingsStore(defaults: defaults).settings.slide(.top).switcherWidth == 25)

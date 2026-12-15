@@ -32,16 +32,43 @@ enum HapticStyle: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+struct VideoPreviewCurve: Codable, Equatable {
+    static let slowRange = 0.2...2.0
+    static let fastRange = 2.0...12.0
+    static let sensitivityRange = 0.5...2.0
+
+    var slowMultiplier = 0.8
+    var fastMultiplier = 8.0
+    var sensitivity = 1.0
+
+    var isValid: Bool {
+        Self.slowRange.contains(slowMultiplier) && Self.fastRange.contains(fastMultiplier)
+            && Self.sensitivityRange.contains(sensitivity)
+    }
+
+    func multiplier(at speed: Double) -> Double {
+        let progress = min(1, max(0, (speed - 0.2) * sensitivity / 2.3))
+        let easedProgress = progress * progress * (3 - 2 * progress)
+        return slowMultiplier + (fastMultiplier - slowMultiplier) * easedProgress
+    }
+}
+
 struct SlideBinding: Codable, Equatable {
     var effect: SlideEffect
     var haptics: HapticStyle = .layered
     var distance: Double
     var fineAdjust = false
     var appSwitcherWidth: Int?
+    var videoPreviewCurve: VideoPreviewCurve?
 
     var switcherWidth: Int {
         get { appSwitcherWidth ?? 9 }
         set { appSwitcherWidth = newValue }
+    }
+
+    var previewCurve: VideoPreviewCurve {
+        get { videoPreviewCurve ?? VideoPreviewCurve() }
+        set { videoPreviewCurve = newValue }
     }
 }
 
@@ -229,6 +256,10 @@ final class SettingsStore: ObservableObject {
                 error = "切换栏宽度必须大于 0。请恢复默认配置。"
                 return
             }
+            guard stored.slides.values.allSatisfy({ $0.previewCurve.isValid }) else {
+                error = "视频预览曲线超出范围。请恢复默认配置。"
+                return
+            }
             settings = stored
         } catch {
             self.error = "手势配置读取失败。请恢复默认配置。"
@@ -357,10 +388,26 @@ private struct SlideSettings: View {
                     Text("在 Nook、Ardia、Safari 或 Chrome 中，滑动会向当前页面发送左右方向键。")
                         .foregroundStyle(.secondary)
                 } else if binding.effect == .preview {
+                    previewCurveSlider("慢滑倍率", value: $binding.previewCurve.slowMultiplier,
+                                       in: VideoPreviewCurve.slowRange, step: 0.1)
+                    previewCurveSlider("快滑倍率上限", value: $binding.previewCurve.fastMultiplier,
+                                       in: VideoPreviewCurve.fastRange, step: 0.5)
+                    previewCurveSlider("加速灵敏度", value: $binding.previewCurve.sensitivity,
+                                       in: VideoPreviewCurve.sensitivityRange, step: 0.1)
                     Text("浏览器需要安装并启用 Trackpad Edges Video 扩展。")
                         .foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+
+    private func previewCurveSlider(_ title: String, value: Binding<Double>,
+                                    in range: ClosedRange<Double>, step: Double) -> some View {
+        LabeledContent(title) {
+            Slider(value: value, in: range, step: step) { Text(title) }
+                .frame(maxWidth: 140)
+            Text("\(value.wrappedValue, specifier: "%.1f") 倍")
+                .monospacedDigit()
         }
     }
 }

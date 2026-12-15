@@ -67,6 +67,25 @@ struct Gesture {
         let start: Contact
         var emitted = 0.0
         var recognized = false
+        var previewSampleTime: Double
+        var previewPosition = 0.0
+        var previewVelocity = 0.0
+        var previewDistance = 0.0
+
+        mutating func scaledPreviewDistance(to along: Double, at time: Double) -> Double {
+            let displacement = along - previewPosition
+            let elapsed = max(time - previewSampleTime, 0.001)
+            previewPosition = along
+            previewSampleTime = time
+
+            // 反向时从当前手指的速度重新估算，便于快速扫过后慢速回调。
+            if displacement * previewVelocity < 0 { previewVelocity = 0 }
+            let velocity = displacement / elapsed
+            previewVelocity += (velocity - previewVelocity) * (elapsed / (0.035 + elapsed))
+            let multiplier = binding.previewCurve.multiplier(at: abs(previewVelocity))
+            previewDistance += displacement * multiplier
+            return previewDistance
+        }
     }
 
     private var slide: Slide?
@@ -122,7 +141,7 @@ struct Gesture {
             if count == 1 {
                 corner = contact.corner
                 if let (edge, binding) = openingSlide {
-                    slide = Slide(edge: edge, binding: binding, start: contact)
+                    slide = Slide(edge: edge, binding: binding, start: contact, previewSampleTime: time)
                 }
             }
         }
@@ -142,13 +161,17 @@ struct Gesture {
             return current.recognized ? .endSlide(current.binding.effect, commit: false) : nil
         }
         let (along, across) = current.edge.distance(from: current.start, to: contact)
+        let distance = current.binding.effect == .preview ? current.scaledPreviewDistance(to: along, at: time) : along
         if !current.recognized {
             if abs(across) > 0.038 && abs(across) > abs(along) { slide = nil; return nil }
-            guard abs(along) >= min(0.022, current.binding.distance) && abs(along) > abs(across) else { return nil }
+            guard abs(along) >= min(0.022, current.binding.distance) && abs(along) > abs(across) else {
+                slide = current
+                return nil
+            }
             current.recognized = true
             pressEligible = false
         }
-        let steps = Int((along - current.emitted) / current.binding.distance)
+        let steps = Int((distance - current.emitted) / current.binding.distance)
         current.emitted += Double(steps) * current.binding.distance
         slide = current
         return steps == 0 ? nil : .move(current.binding, steps)
